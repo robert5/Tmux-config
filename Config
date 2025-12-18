@@ -1,0 +1,222 @@
+# ============================================
+# ФАЙЛ: ~/.tmux.conf
+# УНИВЕРСАЛЬНАЯ КОНФИГУРАЦИЯ TMUX
+# ============================================
+
+# ----- ОСНОВНЫЕ НАСТРОЙКИ -----
+# Изменить префикс с Ctrl+b на Ctrl+Space (удобнее)
+unbind C-b
+set -g prefix C-space
+bind C-space send-prefix
+
+# Нумерация окон и панелей начинается с 1
+set -g base-index 1
+setw -g pane-base-index 1
+
+# Включить поддержку мыши
+set -g mouse on
+
+# Цветовая схема и терминал
+set -g default-terminal "tmux-256color"
+set -ga terminal-overrides ",*256col*:Tc"
+set -ga terminal-overrides ',*:Smulx=\E[4::%p1%dm'  # подчеркивание
+set -ga terminal-overrides ',*:Setulc=\E[58::2::%p1%{65536}%/%d::%p1%{256}%/%{255}%&%d::%p1%{255}%&%d%;m'  # цвет подчеркивания
+
+# Время отображения сообщений (мс)
+set -g display-time 3000
+
+# ----- ОКНА И ПАНЕЛИ -----
+# Автоматическое переименование окон
+setw -g automatic-rename on
+set -g set-titles on
+set -g set-titles-string "#S:#W"
+
+# Создавать новые окна/панели в текущей директории
+bind c new-window -c "#{pane_current_path}"
+bind '"' split-window -v -c "#{pane_current_path}"
+bind % split-window -h -c "#{pane_current_path}"
+
+# Переключение между последними окнами
+bind Space last-window
+
+# Закрытие панелей/окон
+bind x kill-pane
+bind X kill-window
+
+# ----- СТАТУС-БАР -----
+# Позиция статус-бара
+set -g status-position bottom
+
+# Цвета статус-бара
+set -g status-style bg=colour235,fg=colour250
+set -g status-left-length 100
+set -g status-right-length 100
+
+# Левая часть статус-бара
+set -g status-left "#[fg=colour245,bg=colour238] #S #[fg=colour238,bg=colour235]"
+set -g status-left "#[fg=green,bold]#S #[fg=white]|"
+
+# Правая часть статус-бара
+set -g status-right "#[fg=white]%d %b %Y #[fg=colour245]| #[fg=white]%H:%M"
+set -ag status-right " #[fg=blue]#(whoami)@#H"
+
+# Цвета окон
+setw -g window-status-style fg=colour244,bg=default
+setw -g window-status-current-style fg=white,bg=colour236,bold
+setw -g window-status-format " #I:#W "
+setw -g window-status-current-format "#[fg=colour255,bg=colour238] #[fg=colour16,bg=colour255] #I:#W #[fg=colour255,bg=colour238]"
+
+# Цвет активной панели
+set -g pane-active-border-style fg=colour39,bg=default
+set -g pane-border-style fg=colour238,bg=default
+
+# ----- НАВИГАЦИЯ -----
+# Vim-подобная навигация между панелями
+bind h select-pane -L
+bind j select-pane -D
+bind k select-pane -U
+bind l select-pane -R
+
+# Навигация между окнами с Alt+цифра
+bind -n M-1 select-window -t 1
+bind -n M-2 select-window -t 2
+bind -n M-3 select-window -t 3
+bind -n M-4 select-window -t 4
+bind -n M-5 select-window -t 5
+bind -n M-6 select-window -t 6
+bind -n M-7 select-window -t 7
+bind -n M-8 select-window -t 8
+bind -n M-9 select-window -t 9
+bind -n M-0 select-window -t 10
+
+# Изменение размера панелей (удерживать Alt)
+bind -n M-H resize-pane -L 5
+bind -n M-J resize-pane -D 5
+bind -n M-K resize-pane -U 5
+bind -n M-L resize-pane -R 5
+
+# Быстрое изменение размера (с повтором)
+bind -r H resize-pane -L 2
+bind -r J resize-pane -D 2
+bind -r K resize-pane -U 2
+bind -r L resize-pane -R 2
+
+# ----- РЕЖИМ КОПИРОВАНИЯ -----
+# Использовать vim-подобные клавиши в режиме копирования
+setw -g mode-keys vi
+bind-key -T copy-mode-vi v send-keys -X begin-selection
+bind-key -T copy-mode-vi y send-keys -X copy-selection
+bind-key -T copy-mode-vi r send-keys -X rectangle-toggle
+
+# Копирование в системный буфер
+bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel 'xclip -in -selection clipboard'
+
+# Скроллинг мышью в режиме копирования
+bind -n WheelUpPane if-shell -F -t = "#{mouse_any_flag}" "send-keys -M" "if -Ft= '#{pane_in_mode}' 'send-keys -M' 'copy-mode -e'"
+
+# ----- РАСКЛАДКИ -----
+# Переключение между раскладками панелей
+bind C-o rotate-window
+bind Tab next-layout
+
+# Предопределенные раскладки
+bind m select-layout main-horizontal
+bind M select-layout main-vertical
+bind E select-layout even-horizontal
+bind D select-layout even-vertical
+bind C select-layout tiled
+
+# ----- ПЛАГИНЫ (TPM) -----
+# Список плагинов (установить через Prefix + I)
+set -g @plugin 'tmux-plugins/tpm'
+set -g @plugin 'tmux-plugins/tmux-sensible'
+set -g @plugin 'tmux-plugins/tmux-pain-control'
+set -g @plugin 'tmux-plugins/tmux-yank'
+set -g @plugin 'tmux-plugins/tmux-resurrect'
+set -g @plugin 'tmux-plugins/tmux-continuum'
+
+# Настройки плагинов
+set -g @continuum-restore 'on'
+set -g @resurrect-strategy-nvim 'session'
+set -g @yank_with_mouse off
+
+# ----- ПОЛЬЗОВАТЕЛЬСКИЕ КОМАНДЫ -----
+# Перезагрузить конфиг
+bind R source-file ~/.tmux.conf \; display "✅ Конфиг перезагружен!"
+
+# Показать список ключей
+bind ? list-keys
+
+# Переименовать сессию
+bind $ command-prompt -I "#S" "rename-session '%%'"
+
+# Переименовать окно
+bind , command-prompt -I "#W" "rename-window '%%'"
+
+# Список сессий
+bind s choose-tree -s
+
+# Закрепить/открепить панель (zoom)
+bind z resize-pane -Z
+
+# ----- СЕССИИ -----
+# Сохранить сессию вручную (для tmux-resurrect)
+bind C-s run-shell '~/.tmux/plugins/tmux-resurrect/scripts/save.sh'
+
+# Восстановить сессию
+bind C-r run-shell '~/.tmux/plugins/tmux-resurrect/scripts/restore.sh'
+
+# ----- СИСТЕМНЫЕ МОНИТОРЫ -----
+# Запуск системных мониторов в новых окнах
+bind C-h new-window -n "htop" "htop"
+bind C-t new-window -n "iotop" "sudo iotop"
+bind C-n new-window -n "nethogs" "sudo nethogs"
+bind C-d new-window -n "disk" "sudo df -h; echo '---'; sudo lsblk"
+
+# ----- ИСТОРИЯ -----
+# Увеличить лимит истории
+set -g history-limit 100000
+
+# Сохранять больше истории в память
+set -g buffer-limit 50
+
+# ----- УВЕДОМЛЕНИЯ -----
+# Визуальные уведомления
+set -g visual-activity on
+set -g visual-bell on
+set -g visual-silence off
+setw -g monitor-activity on
+set -g bell-action any
+
+# ----- ПРОЧИЕ НАСТРОЙКИ -----
+# Не закрывать сервер при отсоединении клиента
+set -g detach-on-destroy off
+
+# Скорость повторения клавиш
+set -g repeat-time 300
+
+# Фокус событий
+set -g focus-events on
+
+# Отключить управление приложениями через Escape
+set -sg escape-time 0
+
+# Поддержка true color
+set -g default-terminal "${TERM}"
+set -ag terminal-overrides ",xterm-256color:RGB"
+
+# ----- КОМАНДЫ БЕЗ ПРЕФИКСА -----
+# Alt+Enter для полноэкранного режима панели
+bind -n M-Enter resize-pane -Z
+
+# Shift+Стрелки для переключения окон
+bind -n S-Left  previous-window
+bind -n S-Right next-window
+
+# ----- ЗАВЕРШАЮЩАЯ ЧАСТЬ -----
+# Автоматическое восстановление сессий (для tmux-continuum)
+set -g @continuum-boot 'on'
+set -g @continuum-boot-options 'iterm,fullscreen'
+
+# Загрузка TPM (должно быть в конце файла)
+run '~/.tmux/plugins/tpm/tpm'
